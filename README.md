@@ -32,10 +32,10 @@ dontforget/
     emailer.py    POST /Emailer/email, through an httpx client
     main.py       build_app(), for uvicorn
 tests/
-    conftest.py                   starts Kafka once for the run
+    conftest.py                   starts the Collector and Kafka once for the run, and marks each test's end
     kafka_stack.py                Kafka in Docker, on a network of its own
     support.py                    the test data, and the publisher that writes the suggestion as JSON
-    test_dontforget_processing.py the suggestion is emailed; the email's body
+    test_dontforget_processing.py the suggestion is emailed; the email's body (Deployagram instrumented)
 ```
 
 ## Run the application
@@ -54,6 +54,26 @@ python3.13 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest
 ```
+
+## Deployagram
+
+The tests are instrumented with Deployagram. The calls are recorded on the Collector:
+
+| Call | How it is recorded |
+|---|---|
+| Kafka → DontForget (the consumed message) | `deployagram-aiokafka` `RecordingAIOKafkaConsumer` records each record as it is read, before DontForget handles it |
+| DontForget → Emailer (the HTTP call) | `deployagram-pytest-httpx` `RecordingPytestHttpx` records each stubbed call from the pytest-httpx callback |
+
+* `tests/conftest.py` starts the Collector in Kafka runtime mode, then Kafka on a Docker network of its own, and attaches the Collector to
+  that network for the run. The Collector is detached before the network is removed.
+* There is no Proxy, so the run does not start one. The Emailer is named `ORG_ctm_01m2zttafctbr81r36aem7z8qw:Emailer`.
+* Each test's end is marked as `DontForget.<test name>`, by an autouse fixture.
+* `.github/workflows/prod-release.yml` starts a Collector before the build, marks the test run complete, runs the contract query, flushes the
+  run to Deployagram Cloud, and runs the contract check.
+
+To run the tests with Deployagram, copy the `.env` and `.deployagram` files into this folder. Neither is checked in.
+
+The `deployagram-*` packages (`deployagram-environment`, `deployagram-kafka`, `deployagram-aiokafka`, `deployagram-pytest-httpx`, `deployagram-core`, `deployagram-logger-client`) are pinned in `requirements.txt`, so `pip install -r requirements.txt` installs them from PyPI.
 
 ## License Files
 

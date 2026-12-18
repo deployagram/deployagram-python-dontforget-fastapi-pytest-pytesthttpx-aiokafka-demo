@@ -32,3 +32,7 @@ async def publish_suggestion(bootstrap_servers: str, address: str) -> None:
         await producer.send_and_wait(TOPIC, key=address, value={"email": address, "suggestion": BOOK})
     finally:
         await producer.stop()
+
+# The names Deployagram records the calls by: DontForget calls the Emailer, namespaced as the Emailer is.
+CALLER = "DontForget"
+EMAILER = "ORG_ctm_01m2zttafctbr81r36aem7z8qw:Emailer"
