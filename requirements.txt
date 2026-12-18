@@ -1,9 +1,9 @@
-fastapi==0.136.*
+fastapi==0.168.*
 httpx==0.28.*
 uvicorn==0.38.*
 aiokafka==0.15.*
 testcontainers==4.15.*
 packaging
-pytest==8.*
+pytest==9.*
 pytest-asyncio==1.5.*
 pytest-httpx==0.36.*
